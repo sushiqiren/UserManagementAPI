@@ -1,0 +1,287 @@
+@UserManagementAPI_HostAddress = http://localhost:5264
+
+### ========================================
+### MIDDLEWARE TESTING SCENARIOS
+### ========================================
+
+### 1. PUBLIC ENDPOINTS (No Authentication Required)
+
+### Welcome endpoint (should work without token)
+GET {{UserManagementAPI_HostAddress}}/
+Accept: application/json
+
+###
+
+### Health check endpoint (should work without token)
+GET {{UserManagementAPI_HostAddress}}/health
+Accept: application/json
+
+###
+
+### ========================================
+### 2. AUTHENTICATION TESTING
+### ========================================
+
+### Try to access protected endpoint without token (should return 401)
+GET {{UserManagementAPI_HostAddress}}/api/users
+Accept: application/json
+
+###
+
+### Try to access with invalid token (should return 401)
+GET {{UserManagementAPI_HostAddress}}/api/users
+Accept: application/json
+Authorization: Bearer invalid-token-123
+
+###
+
+### Try to access with expired token (should return 401)
+GET {{UserManagementAPI_HostAddress}}/api/users
+Accept: application/json
+Authorization: Bearer expired-token-test
+
+###
+
+### Access with valid admin token (should work)
+GET {{UserManagementAPI_HostAddress}}/api/users
+Accept: application/json
+Authorization: Bearer demo-admin-token-123
+
+###
+
+### Access with valid user token (should work)
+GET {{UserManagementAPI_HostAddress}}/api/users
+Accept: application/json
+Authorization: Bearer demo-user-token-456
+
+###
+
+### Access with valid readonly token (should work)
+GET {{UserManagementAPI_HostAddress}}/api/users
+Accept: application/json
+Authorization: Bearer demo-readonly-token-789
+
+###
+
+### Test custom header authentication
+GET {{UserManagementAPI_HostAddress}}/api/users
+Accept: application/json
+X-API-Token: demo-admin-token-123
+
+###
+
+### Test query parameter authentication
+GET {{UserManagementAPI_HostAddress}}/api/users?token=demo-user-token-456
+Accept: application/json
+
+###
+
+### ========================================
+### 3. CRUD OPERATIONS WITH AUTHENTICATION
+### ========================================
+
+### Get user by ID (valid token)
+GET {{UserManagementAPI_HostAddress}}/api/users/1
+Accept: application/json
+Authorization: Bearer demo-admin-token-123
+
+###
+
+### Get user by ID (invalid ID with valid token)
+GET {{UserManagementAPI_HostAddress}}/api/users/0
+Accept: application/json
+Authorization: Bearer demo-admin-token-123
+
+###
+
+### Get non-existent user (should return 404)
+GET {{UserManagementAPI_HostAddress}}/api/users/999
+Accept: application/json
+Authorization: Bearer demo-admin-token-123
+
+###
+
+### Create a new user (valid data with admin token)
+POST {{UserManagementAPI_HostAddress}}/api/users
+Content-Type: application/json
+Authorization: Bearer demo-admin-token-123
+
+{
+  "firstName": "Alice",
+  "lastName": "Williams",
+  "email": "alice.williams@gmail.com"
+}
+
+###
+
+### Create user with duplicate email (should trigger business logic error)
+POST {{UserManagementAPI_HostAddress}}/api/users
+Content-Type: application/json
+Authorization: Bearer demo-admin-token-123
+
+{
+  "firstName": "John",
+  "lastName": "Smith",
+  "email": "john.doe@example.com"
+}
+
+###
+
+### Create user with invalid data (should return validation error)
+POST {{UserManagementAPI_HostAddress}}/api/users
+Content-Type: application/json
+Authorization: Bearer demo-admin-token-123
+
+{
+  "firstName": "A",
+  "lastName": "",
+  "email": "invalid-email"
+}
+
+###
+
+### Create user with invalid name characters (should return validation error)
+POST {{UserManagementAPI_HostAddress}}/api/users
+Content-Type: application/json
+Authorization: Bearer demo-admin-token-123
+
+{
+  "firstName": "John123",
+  "lastName": "Doe$%",
+  "email": "test@gmail.com"
+}
+
+###
+
+### Update an existing user (valid)
+PUT {{UserManagementAPI_HostAddress}}/api/users/1
+Content-Type: application/json
+Authorization: Bearer demo-admin-token-123
+
+{
+  "firstName": "John",
+  "lastName": "Doe Updated",
+  "email": "john.doe.updated@gmail.com"
+}
+
+###
+
+### Update user with invalid ID (should return 400)
+PUT {{UserManagementAPI_HostAddress}}/api/users/0
+Content-Type: application/json
+Authorization: Bearer demo-admin-token-123
+
+{
+  "firstName": "John",
+  "lastName": "Doe",
+  "email": "john@gmail.com"
+}
+
+###
+
+### Update non-existent user (should return 404)
+PUT {{UserManagementAPI_HostAddress}}/api/users/999
+Content-Type: application/json
+Authorization: Bearer demo-admin-token-123
+
+{
+  "firstName": "John",
+  "lastName": "Doe",
+  "email": "john@gmail.com"
+}
+
+###
+
+### Delete a user (valid)
+DELETE {{UserManagementAPI_HostAddress}}/api/users/3
+Accept: application/json
+Authorization: Bearer demo-admin-token-123
+
+###
+
+### Delete user with invalid ID (should return 400)
+DELETE {{UserManagementAPI_HostAddress}}/api/users/0
+Accept: application/json
+Authorization: Bearer demo-admin-token-123
+
+###
+
+### Delete non-existent user (should return 404)
+DELETE {{UserManagementAPI_HostAddress}}/api/users/999
+Accept: application/json
+Authorization: Bearer demo-admin-token-123
+
+###
+
+### ========================================
+### 4. ERROR HANDLING TESTING
+### ========================================
+
+### Test malformed JSON (should trigger exception handling)
+POST {{UserManagementAPI_HostAddress}}/api/users
+Content-Type: application/json
+Authorization: Bearer demo-admin-token-123
+
+{
+  "firstName": "Test",
+  "lastName": "User"
+  "email": "test@example.com"
+}
+
+###
+
+### Test extremely long request body (logging test)
+POST {{UserManagementAPI_HostAddress}}/api/users
+Content-Type: application/json
+Authorization: Bearer demo-admin-token-123
+
+{
+  "firstName": "VeryLongNameThatExceedsNormalLimitsAndShouldBeTruncatedInLoggingVeryLongNameThatExceedsNormalLimitsAndShouldBeTruncatedInLoggingVeryLongNameThatExceedsNormalLimitsAndShouldBeTruncatedInLogging",
+  "lastName": "VeryLongLastNameThatExceedsNormalLimitsAndShouldBeTruncatedInLoggingVeryLongLastNameThatExceedsNormalLimitsAndShouldBeTruncatedInLogging",
+  "email": "test@example.com"
+}
+
+###
+
+### ========================================
+### 5. LOGGING VERIFICATION TESTS
+### ========================================
+
+### Test with User-Agent header (should appear in logs)
+GET {{UserManagementAPI_HostAddress}}/api/users
+Accept: application/json
+Authorization: Bearer demo-admin-token-123
+User-Agent: PostmanTest/1.0 (Testing Middleware)
+
+###
+
+### Test with custom headers (should be logged safely)
+GET {{UserManagementAPI_HostAddress}}/api/users
+Accept: application/json
+Authorization: Bearer demo-admin-token-123
+X-Custom-Header: CustomValue
+X-Request-ID: TEST-12345
+
+###
+
+### ========================================
+### 6. CONCURRENT REQUEST TESTING
+### ========================================
+
+### Multiple rapid requests to test performance and logging
+### (Run these in quick succession)
+
+GET {{UserManagementAPI_HostAddress}}/api/users/1
+Authorization: Bearer demo-admin-token-123
+
+###
+
+GET {{UserManagementAPI_HostAddress}}/api/users/2
+Authorization: Bearer demo-user-token-456
+
+###
+
+GET {{UserManagementAPI_HostAddress}}/api/users
+Authorization: Bearer demo-readonly-token-789
+
+###
